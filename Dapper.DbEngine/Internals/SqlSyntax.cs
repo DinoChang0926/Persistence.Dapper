@@ -1,5 +1,5 @@
 ﻿// 建議 Namespace：與 SqlSelectBuilder 保持相近，或放在 Infrastructure 核心
-namespace Dapper.DbEngine.Helper
+namespace Dapper.DbEngine.Internals
 {
     /// <summary>
     /// [Infrastructure Level] SQL 語法標準化引擎。

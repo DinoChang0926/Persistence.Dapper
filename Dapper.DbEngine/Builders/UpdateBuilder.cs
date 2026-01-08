@@ -1,10 +1,10 @@
 ﻿using Dapper.DbEngine.Abstractions;
-using Dapper.DbEngine.Helper;
+using Dapper.DbEngine.Internals;
 using System.Data;
 using System.Linq.Expressions;
 using System.Reflection;
 
-namespace Dapper.DbEngine.Core
+namespace Dapper.DbEngine.Builders
 {
     public class UpdateBuilder<T, TKey> : IUpdateBuilder<T> where T : class
     {
@@ -19,7 +19,7 @@ namespace Dapper.DbEngine.Core
         {
             _dbExecutor = dbExecutor ?? throw new ArgumentNullException(nameof(dbExecutor));
             _id = id;
-            _tableName = tableName ?? SqlHelper.GetTableName<T>();
+            _tableName = tableName ?? SqlBuilder.GetTableName<T>();
         }
 
         public IUpdateBuilder<T> Set<TProperty>(Expression<Func<T, TProperty>> property, TProperty value)
@@ -28,7 +28,7 @@ namespace Dapper.DbEngine.Core
             var propInfo = GetPropertyInfo(property);
 
             // 2. 獲取 DB 欄位名稱
-            string dbColName = SqlHelper.GetColName(propInfo);
+            string dbColName = SqlBuilder.GetColName<T>(propInfo.Name);
 
             // 3. 存入字典 (允許 value 為 null，視 DB Schema 而定)
             _updates[dbColName] = value;
@@ -56,7 +56,7 @@ namespace Dapper.DbEngine.Core
             }
 
             // 2. 處理 WHERE 子句 (使用 w_ 前綴避免與 SET 中的 Id 欄位衝突)
-            string pkName = SqlHelper.GetKeyColName<T>();
+            string pkName = SqlBuilder.GetKeyColName<T>();
             string pkParamName = "w_Id";
             parameters.Add(pkParamName, _id);
 

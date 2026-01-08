@@ -4,7 +4,6 @@ using Dapper;
 using Dapper.DbEngine.Abstractions;
 using Dapper.DbEngine.Exceptions;
 using Dapper.DbEngine.Model;
-using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 using System.Data;
 using System.Data.Common;
@@ -15,6 +14,7 @@ namespace Core.Infrastructure.Data.Core
     public class DbExecutor : IDbExecutor
     {
         private readonly string _connectionString;
+        private readonly Func<string, DbConnection> _connectionFactory;
         private readonly ILogger<DbExecutor> _logger;
 
         public enum TransactionStatus
@@ -25,14 +25,15 @@ namespace Core.Infrastructure.Data.Core
         }
 
         // 若要徹底解耦資料庫類型 (SQL Server / Postgres)，建議注入 Func<DbConnection> factory
-        public DbExecutor(string connectionString, ILogger<DbExecutor> logger)
+        public DbExecutor(string connectionString, Func<string, DbConnection> connectionFactory, ILogger<DbExecutor> logger)
         {
             _connectionString = connectionString;
+            _connectionFactory = connectionFactory;
             _logger = logger;
         }
 
         // [Note] 若切換至 Postgres，此處需改為 new NpgsqlConnection(_connectionString)
-        public DbConnection Create() => new SqlConnection(_connectionString);
+        public DbConnection Create() => _connectionFactory(_connectionString);
 
         // =================================================================================
         // 私有策略核心 (保持不變，邏輯穩健)
@@ -133,12 +134,6 @@ namespace Core.Infrastructure.Data.Core
                 await action(tran);
                 await tran.CommitAsync();
                 return TransactionResult.Ok();
-            }
-            catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
-            {
-                await tran.RollbackAsync();
-                // 捕捉到特定業務錯誤 -> 轉換為 DuplicateKey 狀態
-                return TransactionResult.Conflict($"Data conflict detected: {ex.Message}");
             }
             catch (Exception ex)
             {
