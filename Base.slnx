@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Base/Base.csproj" />
+  <Project Path="Dapper.DbEngine/Dapper.DbEngine.csproj" />
+</Solution>
